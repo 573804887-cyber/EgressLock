@@ -20,6 +20,10 @@
 
 ---
 
+## 演示视频
+
+https://github.com/user-attachments/assets/f49a378a-8b36-446c-85cf-f601bd516138
+
 ## 界面实拍
 
 <table>
