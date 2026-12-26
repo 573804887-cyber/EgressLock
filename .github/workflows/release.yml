@@ -1,0 +1,59 @@
+name: Build & Release EgressLock
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos-arm64:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Syntax check Python daemon
+        run: python3 -m py_compile Daemon/egresslockd.py
+
+      - name: Build EgressLock.app and run embedded unit tests
+        env:
+          SKIP_CLAUDE_CHECK: "1"
+        run: |
+          chmod +x build.sh Daemon/install-daemon.sh Daemon/uninstall-daemon.sh
+          ./build.sh
+
+      - name: Run standalone multi-app coverage unit tests
+        run: |
+          swiftc -swift-version 5 -target arm64-apple-macosx14.0 \
+            Sources/DaemonClient.swift Sources/NodeConfig.swift Sources/Coverage.swift \
+            Tests/coverage-unit.swift -o /tmp/egress-cov-unit
+          /tmp/egress-cov-unit
+
+      - name: Run 10-protocol NodeConfig + sing-box schema tests
+        run: |
+          swiftc -swift-version 5 -target arm64-apple-macosx14.0 \
+            Sources/NodeConfig.swift Tests/node-qr-test.swift \
+            -o /tmp/egress-qr-test
+          /tmp/egress-qr-test Vendor/sing-box/sing-box
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EgressLock-macos-arm64
+          path: |
+            Release/EgressLock-*.zip
+            Release/SHA256-*.txt
+
+      - name: Publish GitHub Release on tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            Release/EgressLock-*.zip
+            Release/SHA256-*.txt
+          generate_release_notes: true
