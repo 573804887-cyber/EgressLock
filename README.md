@@ -27,6 +27,10 @@
 
 ---
 
+## Demo Video
+
+https://github.com/user-attachments/assets/f49a378a-8b36-446c-85cf-f601bd516138
+
 ## Preview
 
 <table>
